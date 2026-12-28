@@ -6,11 +6,26 @@ permissions:
   id-token: write
   contents: read
 jobs:
-  oidc-check:
+  build-scan-push:
     runs-on: ubuntu-latest
     steps:
-      - name: Show OIDC subject
+      - uses: actions/checkout@v5
+      - name: Build
+        run: docker build --pull -t app:ci app
+      - name: Scan
         run: |
-          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
-          python3 -c "import sys,json,base64; p=json.load(sys.stdin)['value'].split('.')[1]; print(json.loads(base64.urlsafe_b64decode(p+'=='))['sub'])"
+          docker save app:ci -o /tmp/image.tar
+          docker run --rm -v /tmp/image.tar:/image.tar:ro \
+            aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c \
+            image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Push to ECR
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          docker tag app:ci "$REGISTRY/eks-capstone:$GITHUB_SHA"
+          docker push "$REGISTRY/eks-capstone:$GITHUB_SHA"
