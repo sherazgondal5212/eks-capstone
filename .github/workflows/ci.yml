@@ -2,6 +2,7 @@ name: ci
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   id-token: write
   contents: read
@@ -30,8 +31,9 @@ jobs:
           REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com"
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
           docker tag app:ci "$REGISTRY/eks-capstone:$GITHUB_SHA"
-          docker push "$REGISTRY/eks-capstone:$GITHUB_SHA"
+          docker manifest inspect "$REGISTRY/eks-capstone:$GITHUB_SHA" >/dev/null 2>&1 || docker push "$REGISTRY/eks-capstone:$GITHUB_SHA"
       - name: Deploy to EKS
+        if: github.event_name == 'workflow_dispatch'
         run: |
           REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com"
           aws eks update-kubeconfig --name capstone

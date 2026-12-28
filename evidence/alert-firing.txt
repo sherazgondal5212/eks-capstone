@@ -1,0 +1,5 @@
+{
+  "alert": "WebReplicasLow",
+  "state": "firing",
+  "activeAt": "2026-12-28T10:31:41.632091557Z"
+}

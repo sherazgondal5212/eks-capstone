@@ -1,0 +1,6 @@
+NAME                       READY   STATUS    RESTARTS   AGE
+pod/web-7485fdbb5d-gr7tm   1/1     Running   0          106s
+pod/web-7485fdbb5d-t5nd8   1/1     Running   0          105s
+
+NAME          TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE
+service/web   ClusterIP   172.20.155.188   <none>        80/TCP    105s

@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: web-alerts
+  namespace: monitoring
+  labels: {release: mon}
+spec:
+  groups:
+    - name: web
+      rules:
+        - alert: WebReplicasLow
+          expr: kube_deployment_status_replicas_available{namespace="demo",deployment="web"} < 2
+          for: 1m
+          labels: {severity: warning}
+          annotations:
+            summary: "web has fewer than 2 available replicas"
