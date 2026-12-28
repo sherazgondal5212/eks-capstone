@@ -31,3 +31,9 @@ jobs:
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
           docker tag app:ci "$REGISTRY/eks-capstone:$GITHUB_SHA"
           docker push "$REGISTRY/eks-capstone:$GITHUB_SHA"
+      - name: Deploy to EKS
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com"
+          aws eks update-kubeconfig --name capstone
+          sed "s|IMAGE|$REGISTRY/eks-capstone:$GITHUB_SHA|" k8s/app.yaml | kubectl apply -n demo -f -
+          kubectl rollout status deployment/web -n demo --timeout=180s
