@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Checkov
+        run: pipx run checkov==3.4.18 -d infra --framework terraform --compact --quiet
       - name: Build
         run: docker build --pull -t app:ci app
       - name: Scan

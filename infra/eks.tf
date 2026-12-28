@@ -13,8 +13,12 @@ resource "aws_iam_role_policy_attachment" "cluster" {
 }
 
 resource "aws_eks_cluster" "main" {
-  name     = "capstone"
-  role_arn = aws_iam_role.cluster.arn
+  #checkov:skip=CKV_AWS_38:Public endpoint needed for CloudShell and CI, IAM auth enforced
+  #checkov:skip=CKV_AWS_39:Public endpoint needed for CloudShell and CI, IAM auth enforced
+  #checkov:skip=CKV_AWS_58:EKS default envelope encryption with an AWS owned key is accepted
+  enabled_cluster_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  name                      = "capstone"
+  role_arn                  = aws_iam_role.cluster.arn
 
   access_config {
     authentication_mode                         = "API"
@@ -26,7 +30,7 @@ resource "aws_eks_cluster" "main" {
   vpc_config {
     subnet_ids = aws_subnet.public[*].id
   }
-  depends_on = [aws_iam_role_policy_attachment.cluster]
+  depends_on = [aws_iam_role_policy_attachment.cluster, aws_cloudwatch_log_group.eks]
 }
 
 resource "aws_iam_role" "node" {
@@ -64,4 +68,11 @@ resource "aws_eks_node_group" "main" {
     aws_iam_role_policy_attachment.node,
     aws_route_table_association.public,
   ]
+}
+
+resource "aws_cloudwatch_log_group" "eks" {
+  #checkov:skip=CKV_AWS_158:Default CloudWatch encryption is accepted
+  #checkov:skip=CKV_AWS_338:Seven days retention to control cost
+  name              = "/aws/eks/capstone/cluster"
+  retention_in_days = 7
 }
